@@ -1,6 +1,6 @@
 # Portier – Video-Türklingel für Home Assistant
 
-Wenn es klingelt, schwebt über jeder offenen Home-Assistant-Seite das Livebild der Tür ein. Gleichzeitig geht eine Push-Nachricht mit Kamerabild und „Tür öffnen“-Knopf aufs Handy und zu Telegram. Geöffnet wird mit einem Tipp auf den Messing-Taster.
+Wenn es klingelt, schwebt über jeder offenen Home-Assistant-Seite das Livebild der Tür ein. Gleichzeitig geht eine Push-Nachricht mit Kamerabild und „Tür öffnen“-Knopf aufs Handy und zu Telegram. Geöffnet wird mit einem Tipp auf „Tür öffnen“.
 
 Portier arbeitet mit dem, was du schon in Home Assistant hast:
 
@@ -78,13 +78,13 @@ Bei Schlössern nutzt Portier „öffnen“ (Falle), wenn das Schloss das kann, 
 
 Sprache: Portier zeigt sich in der Sprache, die im Home-Assistant-Profil eingestellt ist (Deutsch, sonst Englisch). Push- und Telegram-Nachrichten folgen der Systemsprache von Home Assistant.
 
-- **Es klingelt:** Ton und Livebild erscheinen. Ist Home Assistant im Browser nur in einem Hintergrund-Tab offen, kommt nur der Ton (einmal pro Browser; der Browser verlangt dafür, dass man in diesem Tab einmal geklickt hat). Die Messinglinie unten im Bild zeigt, wie lange das Bild noch offen bleibt (Standard 60 s).
-- **Öffnen:** Messing-Taster antippen. Er dreht kurz und wird grün, sobald die Tür offen ist. Das Bild bleibt danach noch 20 s offen.
+- **Es klingelt:** Ton und Livebild erscheinen. Ist Home Assistant im Browser nur in einem Hintergrund-Tab offen, kommt nur der Ton (einmal pro Browser; der Browser verlangt dafür, dass man in diesem Tab einmal geklickt hat). Die Linie unten im Bild zeigt, wie lange das Bild noch offen bleibt (Standard 60 s).
+- **Öffnen:** „Tür öffnen“ antippen. Der Knopf zeigt kurz einen Kreis und wird grün, sobald die Tür offen ist. Das Bild bleibt danach noch 20 s offen.
 - **Schließen:** Wer ein Klingel-Livebild mit × schließt, schließt es auf allen Geräten. Eine von Hand geöffnete Kamera schließt nur auf dem eigenen Gerät. Klingelt es inzwischen erneut, bleibt das neue Bild offen.
 - **Mehrere Türen gleichzeitig:** Im Querformat stehen die Livebilder nebeneinander und werden kleiner, je mehr es sind. Hochkant stehen sie untereinander. Das zuletzt klingelnde ist vorne und golden umrandet.
 - **Ton:** Wird beim ersten Antippen der Seite automatisch freigeschaltet (Browser-Regel). Ist er blockiert, steht das im Bild.
 - **Wandtablet mit Fully Kiosk Browser:** In Fully die „JavaScript-Schnittstelle“ einschalten. Dann weckt ein Klingeln den Bildschirm (auch aus dem Bildschirmschoner) und zeigt das Livebild.
-- **Farben:** Unten auf der Türklingel-Seite (nur für Admins) lassen sich die zwei Akzentfarben wählen: *Standard* (Messing und Grün), *Wie System* (Farben des Home-Assistant-Designs) oder *Eigene Farben*. Gilt sofort auf allen Geräten; *Standard* stellt die Originalfarben wieder her.
+- **Farben:** Unten auf der Türklingel-Seite (nur für Admins) lassen sich die zwei Akzentfarben wählen: *Standard* (Weiß und Grün), *Wie System* (Farben des Home-Assistant-Designs) oder *Eigene Farben*. Gilt sofort auf allen Geräten; *Standard* stellt die Originalfarben wieder her.
 - **Verlauf:** Unter jeder Tür lassen sich zwei Listen aufklappen. Der **Klingelverlauf** zeigt, welcher Taster geklingelt hat (oder wer die Testklingel gedrückt hat), der **Türöffner-Verlauf**, wer wann geöffnet hat und wie – Home-Assistant-App, Browser, Push-Nachricht, Telegram, NFC, Taste oder Automation. Im Livebild steht es nach dem Öffnen kurz, z. B. „Tür geöffnet · von phil über App“ (App und Push-Nachricht heißen dort beide „App“). Beide Verläufe bleiben auch nach einem Neustart erhalten (je die letzten 50).
 - **Seitenleiste „Türklingel“:** Standbild, Live ansehen (endet nach 5 Minuten von selbst), Testklingel, Verlauf und die Einstellungen für dieses Gerät (Livebild und Ton an/aus pro Browser, z. B. das Tablet im Schlafzimmer stumm).
 

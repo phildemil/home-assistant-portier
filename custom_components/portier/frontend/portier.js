@@ -6,7 +6,7 @@
  * aktuellen Ansicht eine Türstation mit Livebild, Countdown und Öffnen-Taster.
  */
 
-const VERSION = "1.20.1";
+const VERSION = "1.21.0";
 const LS_DEVICE = "portier.device";
 const LS_PLAYED = "portier.played.";
 const LATE_MS = 5000; // rings reaching this page later than this get no live picture
@@ -161,9 +161,9 @@ const EN = {
     "Applies to this browser only. Push to the phone and Telegram are set in the door's settings.",
   "Livebild einblenden, wenn es klingelt": "Show the live view when someone rings", "Klingelton abspielen": "Play ring sound",
   "Ton testen": "Test sound", "Farben": "Colors",
-  "Gilt für alle Geräte. Hauptfarbe: Öffnen-Knopf, Lampe, Balken, Schalter und Knöpfe. Zweitfarbe: Bestätigungen wie „Tür geöffnet“.":
+  "Gilt für alle Geräte. Hauptfarbe: Öffnen-Knopf, Zeitbalken und Schalter. Zweitfarbe: Bestätigungen wie „Tür geöffnet“.":
     "Applies to all devices. Main color: open button, lamp, bar, switches and buttons. Second color: confirmations like “Door opened”.",
-  "Standard (Messing und Grün)": "Default (brass and green)", "Wie System (Home-Assistant-Design)": "Like the system (Home Assistant theme)",
+  "Standard (Weiß und Grün)": "Default (white and green)", "Wie System (Home-Assistant-Design)": "Like the system (Home Assistant theme)",
   "Eigene Farben": "Own colors", "Hauptfarbe": "Main color", "Zweitfarbe": "Second color",
   "Gespeichert – gilt auf allen Geräten.": "Saved – applies on all devices.", "Nicht gespeichert: {err}": "Not saved: {err}",
   "Ton ist in diesem Browser freigeschaltet.": "Sound is enabled in this browser.",
@@ -211,12 +211,13 @@ function localize(root) {
 
 /* ------------------------------------------------------------ accent colors */
 
-// The two accent colors (brass = buttons, lamp, line; green = confirmations), one
-// setting for all devices. Standard keeps the colors of the CSS below.
-const LOOK_DEFAULT = { mode: "default", accent: "#C9A44C", accent2: "#4FA38A" };
+// The two accent colors (main = open button, time line, switches; green = confirmations),
+// one setting for all devices. Standard keeps the colors of the CSS below.
+const LOOK_DEFAULT = { mode: "default", accent: "#F4F4F2", accent2: "#4FA38A" };
 const LOOK_VARS = [
   "--pt-brass", "--pt-brass-hi", "--pt-brass-lo", "--pt-on-brass",
   "--pt-verdigris", "--pt-verdigris-hi", "--pt-verdigris-lo", "--pt-on-verdigris",
+  "--pt-page-accent", "--pt-page-on",
 ];
 let colorCtx;
 /** Any CSS color -> "#rrggbb" (null if it is not a color). */
@@ -256,6 +257,8 @@ function lookVars(look) {
     "--pt-verdigris-hi": mix(b, "#ffffff", 0.35),
     "--pt-verdigris-lo": mix(b, "#000000", 0.35),
     "--pt-on-verdigris": onColor(b),
+    "--pt-page-accent": a,
+    "--pt-page-on": onColor(a),
   };
 }
 /** Put the colors on a Portier element (overlay or panel); its parts inherit them. */
@@ -867,10 +870,13 @@ class CameraView {
 
 const CSS = `
 :host{
-  --pt-plate:#24282C; --pt-plate-2:#2E3338; --pt-edge:#3C4248;
-  --pt-brass:#C9A44C; --pt-brass-hi:#E2C373; --pt-brass-lo:#9B7C33; --pt-on-brass:#2B230C;
+  /* Quiet and square: the picture is everything; one white action, red only while it rings. */
+  --pt-plate:#16181A; --pt-plate-2:#16181A; --pt-edge:#ffffff1f;
+  --pt-brass:#F4F4F2; --pt-brass-hi:#FFFFFF; --pt-brass-lo:#D6D6D2; --pt-on-brass:#161616;
   --pt-verdigris:#4FA38A; --pt-verdigris-hi:#7FD0B7; --pt-verdigris-lo:#2F7663; --pt-on-verdigris:#0F2D24;
-  --pt-ink:#F2EFE6; --pt-muted:#9AA0A6; --pt-alert:#E0704F;
+  --pt-ink:#F2F2F0; --pt-muted:#9AA0A6; --pt-alert:#E5484D;
+  --pt-glass:#0000008c; --pt-glass-hover:#000000b3; --pt-hair:#ffffff47;
+  --pt-r:4px;
   font-family:var(--ha-font-family-body,var(--paper-font-body1_-_font-family,system-ui,sans-serif));
   -webkit-font-smoothing:antialiased;
 }
@@ -878,20 +884,22 @@ const CSS = `
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible{outline:2px solid var(--pt-brass-hi);outline-offset:3px}
 
-.plate{background:linear-gradient(180deg,var(--pt-plate-2),var(--pt-plate) 60%);color:var(--pt-ink);
-  border:1px solid var(--pt-edge);border-radius:22px;box-shadow:inset 0 1px 0 #ffffff14}
-.plate-head{display:flex;align-items:center;gap:10px;padding:14px 16px 12px 18px}
-.lamp{width:9px;height:9px;border-radius:50%;background:var(--pt-muted);flex:none}
-.lamp.on{background:var(--pt-brass);box-shadow:0 0 0 0 color-mix(in srgb,var(--pt-brass) 60%,transparent);animation:lamp 1.6s ease-out infinite}
-@keyframes lamp{to{box-shadow:0 0 0 10px color-mix(in srgb,var(--pt-brass) 0%,transparent)}}
-.door-name{font-size:18px;font-weight:600;letter-spacing:.01em;margin:0;flex:1;min-width:0;
+.plate{background:var(--pt-plate);color:var(--pt-ink);border-radius:6px}
+.plate-head{display:flex;align-items:center;gap:8px;padding:14px 16px 12px 18px}
+.lamp{width:8px;height:8px;border-radius:50%;background:var(--pt-alert);flex:none;display:none}
+.lamp.on{display:block;box-shadow:0 0 0 0 color-mix(in srgb,var(--pt-alert) 60%,transparent);animation:lamp 1.6s ease-out infinite}
+@keyframes lamp{to{box-shadow:0 0 0 8px color-mix(in srgb,var(--pt-alert) 0%,transparent)}}
+.door-name{font-size:16px;font-weight:500;letter-spacing:.01em;margin:0;flex:1;min-width:0;
   white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 
-.x{border:0;background:none;color:var(--pt-muted);width:36px;height:36px;border-radius:50%;font-size:22px;line-height:1}
-.x:hover{color:var(--pt-ink);background:#ffffff10}
+/* Small square glass buttons with a fine light edge: readable on bright and dark pictures. */
+.x,.gear,.live-btn,.quiet,.spk,.mic{border:0;color:#fff;background:var(--pt-glass);
+  backdrop-filter:blur(10px) saturate(1.4);-webkit-backdrop-filter:blur(10px) saturate(1.4);
+  box-shadow:inset 0 0 0 1px var(--pt-hair);border-radius:var(--pt-r);text-shadow:none}
+.x:hover,.gear:hover,.live-btn:hover,.quiet:hover,.spk:hover,.mic:hover:not([disabled]){background:var(--pt-glass-hover)}
+.x{width:32px;height:32px;font-size:20px;line-height:1;padding:0}
 
-.window{position:relative;margin:0 12px;border-radius:14px;overflow:hidden;background:#111417;
-  aspect-ratio:16/9;box-shadow:inset 0 0 0 1px #00000080,0 0 0 4px #1a1d20}
+.window{position:relative;margin:0;overflow:hidden;background:#111417;aspect-ratio:16/9}
 .cam,.cam-still,.cam-media{position:absolute;inset:0;width:100%;height:100%}
 .cam-still,.cam-media{object-fit:cover;display:block;background:transparent}
 .cam-still[src=""],.cam-still:not([src]){display:none}
@@ -899,60 +907,56 @@ button:focus-visible{outline:2px solid var(--pt-brass-hi);outline-offset:3px}
 .cam-media.cam-pending{opacity:0;pointer-events:none}
 .cam-empty{display:grid;place-items:center;color:var(--pt-muted);font-size:14px}
 .still{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.flash{position:absolute;left:12px;bottom:14px;padding:6px 12px;border-radius:999px;background:#24282ccc;
-  backdrop-filter:blur(6px);color:var(--pt-brass-hi);font-size:14px;font-weight:600;opacity:0;transform:translateY(6px);
+.flash{position:absolute;left:12px;bottom:14px;padding:6px 12px;border-radius:var(--pt-r);background:var(--pt-glass);
+  backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:inset 0 0 0 1px var(--pt-hair);
+  color:#fff;font-size:14px;font-weight:500;opacity:0;transform:translateY(6px);
   transition:opacity .25s,transform .25s;pointer-events:none}
 .flash.show{opacity:1;transform:none}
-.timeline{position:absolute;left:0;right:0;bottom:0;height:3px;background:#ffffff14}
+.timeline{position:absolute;left:0;right:0;bottom:0;height:2px;background:#ffffff1f}
 .timeline>i{display:block;height:100%;background:var(--pt-brass);transform-origin:left;transition:transform 1s linear}
 .timeline.opened>i{background:var(--pt-verdigris)}
 
-.controls{display:flex;align-items:center;gap:14px;padding:14px 18px 18px;min-height:64px}
+.controls{display:flex;align-items:flex-end;gap:8px;padding:14px 18px 18px;min-height:56px}
 .status{flex:1;min-width:0;font-size:13px;color:var(--pt-muted);line-height:1.5}
-.status b{color:var(--pt-ink);font-weight:600}
+.status b{color:var(--pt-ink);font-weight:500}
 .status .warn{color:var(--pt-alert)}
-.quiet{white-space:nowrap;border:1px solid var(--pt-edge);background:none;border-radius:999px;padding:8px 14px;font-size:14px;color:var(--pt-ink)}
-.quiet:hover{background:#ffffff0d}
-/* Side buttons while they work: brass outline and text, never filled – the door key stays the one big button. */
-.quiet.working,.pic .quiet.working,.device .quiet.working{color:var(--pt-brass-hi);border-color:var(--pt-brass);cursor:default}
-.quiet.failed,.pic .quiet.failed,.device .quiet.failed{color:var(--pt-alert);border-color:var(--pt-alert);cursor:default}
+.quiet{white-space:nowrap;height:32px;padding:0 12px;font-size:13px}
+/* Side buttons while they work: text only changes, never filled – "open" stays the one bright button. */
+.quiet.working,.pic .quiet.working,.device .quiet.working{color:var(--pt-brass-hi);cursor:default}
+.quiet.failed,.pic .quiet.failed,.device .quiet.failed{color:var(--pt-alert);box-shadow:inset 0 0 0 1px var(--pt-alert);cursor:default}
 
-/* The brass key: hold to open */
-.key{position:relative;flex:none;width:76px;height:76px;border-radius:50%;border:0;padding:0;
-  background:radial-gradient(circle at 35% 30%,var(--pt-brass-hi),var(--pt-brass) 55%,var(--pt-brass-lo));
-  box-shadow:0 0 0 5px var(--pt-plate),0 0 0 6px var(--pt-edge),0 6px 14px #0007, inset 0 -3px 6px #0004;
-  touch-action:none;user-select:none;-webkit-user-select:none;transition:transform .12s}
-.key:active:not([disabled]){transform:scale(.94)}
-.key svg.glyph{width:30px;height:30px;color:var(--pt-on-brass)}
-.key .ring{position:absolute;inset:-9px;width:94px;height:94px;transform:rotate(-90deg);pointer-events:none}
-.key .ring circle{fill:none;stroke:var(--pt-ink);stroke-width:3;stroke-linecap:round;stroke-dasharray:70 213;opacity:0}
-.key.busy .ring{animation:spin .9s linear infinite}
-.key.busy .ring circle{opacity:1}
-@keyframes spin{to{transform:rotate(270deg)}}
-.key.done{background:radial-gradient(circle at 35% 30%,var(--pt-verdigris-hi),var(--pt-verdigris) 60%,var(--pt-verdigris-lo))}
-.key.done svg.glyph{color:var(--pt-on-verdigris)}
-.key[disabled]:not(.done):not(.busy){filter:grayscale(1) brightness(.6);cursor:not-allowed}
+/* Open: the one bright button, one tap */
+.key{position:relative;flex:none;height:40px;padding:0 16px;border:0;border-radius:var(--pt-r);
+  display:inline-flex;align-items:center;gap:8px;white-space:nowrap;
+  background:var(--pt-brass);color:var(--pt-on-brass);font-size:14px;font-weight:600;
+  box-shadow:0 0 0 1px #0000004d;user-select:none;-webkit-user-select:none;transition:transform .12s,background .15s}
+.key:hover:not([disabled]){background:var(--pt-brass-hi)}
+.key:active:not([disabled]){transform:scale(.97)}
+.key svg.glyph{width:18px;height:18px;flex:none}
+.key .ring{width:18px;height:18px;flex:none;display:none;transform-origin:center}
+.key .ring circle{fill:none;stroke:currentColor;stroke-width:10;stroke-linecap:round;stroke-dasharray:70 213}
+.key.busy svg.glyph{display:none}
+.key.busy .ring{display:block;animation:spin .9s linear infinite}
+@keyframes spin{to{transform:rotate(360deg)}}
+.key.done{background:var(--pt-verdigris);color:var(--pt-on-verdigris)}
+.key.bad{background:var(--pt-alert);color:#fff}
+.key[disabled]:not(.done):not(.busy):not(.bad){filter:grayscale(1) brightness(.6);cursor:not-allowed}
 .key.busy{cursor:progress}
-.key.done{cursor:default}
-.key-wrap{display:flex;flex-direction:column;align-items:center;gap:8px}
-.key-label{font-size:12px;color:var(--pt-muted);white-space:nowrap}
-.key-label.ok{color:var(--pt-verdigris)}
-.key-label.bad{color:var(--pt-alert)}
+.key.done,.key.bad{cursor:default}
+.key-wrap{display:flex;flex:none}
 
 /* Two-way audio: speaker toggle + push-to-talk */
-.talk-wrap{display:flex;align-items:flex-end;gap:10px;flex:none}
+.talk-wrap{display:flex;align-items:flex-end;gap:8px;flex:none}
 .talk-wrap[hidden]{display:none}
-.mic-wrap{display:flex;flex-direction:column;align-items:center;gap:4px}
-.spk,.mic{border:0;padding:0;display:grid;place-items:center;color:#fff;border-radius:50%;
-  background:#0000004d;backdrop-filter:blur(6px);box-shadow:0 0 0 1px #ffffff40;
+.mic-wrap{display:flex;flex-direction:column-reverse;align-items:center;gap:4px}
+.spk,.mic{padding:0;display:grid;place-items:center;
   touch-action:none;user-select:none;-webkit-user-select:none;transition:background .15s,transform .12s}
-.spk{width:38px;height:38px;margin-bottom:20px}
+.spk{width:40px;height:40px}
 .spk svg{width:20px;height:20px}
 .spk.on{background:#ffffff40}
-.mic{width:56px;height:56px}
-.mic svg{width:26px;height:26px}
-.mic:hover:not([disabled]){background:#00000080}
-.mic.on{background:var(--pt-verdigris);box-shadow:0 0 0 4px color-mix(in srgb,var(--pt-verdigris) 33%,transparent);transform:scale(1.06)}
+.mic{width:52px;height:40px}
+.mic svg{width:22px;height:22px}
+.mic.on{background:var(--pt-verdigris);box-shadow:inset 0 0 0 1px var(--pt-verdigris-hi);transform:scale(1.04)}
 .mic[disabled]{opacity:.45;cursor:not-allowed}
 .talk-label{font-size:11px;color:#ffffffd9;white-space:nowrap;text-shadow:0 1px 3px #000c}
 
@@ -964,45 +968,39 @@ button:focus-visible{outline:2px solid var(--pt-brass-hi);outline-offset:3px}
 const KEY_SVG = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M7 14a2 2 0 1 1 0-4 2 2 0 0 1 0 4Zm5.65-4A6 6 0 1 0 7 18a6 6 0 0 0 5.65-4H17v4h4v-4h2v-4H12.65Z"/></svg>`;
 const CHECK_SVG = `<svg class="glyph" viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M9 16.2 4.8 12l-1.4 1.4L9 19 21 7l-1.4-1.4L9 16.2Z"/></svg>`;
 
-/** Wires a .key button: one tap opens, with clear feedback while it works. */
-function wireKey(btn, label, onOpen) {
+/** Wires a .key button: one tap opens, with clear feedback in the button itself. */
+function wireKey(btn, onOpen) {
+  const show = (glyph, text, state = "") => {
+    btn.classList.remove("done", "busy", "bad");
+    if (state) btn.classList.add(state);
+    btn.innerHTML = `${glyph}${RING_SVG}<span class="key-label">${esc(text)}</span>`;
+  };
   const idle = () => {
     btn.disabled = false;
-    btn.classList.remove("done", "busy");
-    btn.innerHTML = KEY_SVG + RING_SVG;
-    label.textContent = t("Tür öffnen");
-    label.classList.remove("ok", "bad");
+    show(KEY_SVG, t("Tür öffnen"));
   };
   btn.addEventListener("click", async () => {
     if (btn.disabled) return;
     btn.disabled = true;
-    btn.classList.add("busy");
-    label.textContent = t("Öffnet …");
+    show(KEY_SVG, t("Öffnet …"), "busy");
     navigator.vibrate?.(15);
     try {
       await onOpen();
-      btn.classList.remove("busy");
-      btn.classList.add("done");
-      btn.innerHTML = CHECK_SVG;
-      label.textContent = t("Geöffnet");
-      label.classList.add("ok");
+      show(CHECK_SVG, t("Geöffnet"), "done");
       navigator.vibrate?.([30, 40, 30]);
       setTimeout(idle, 3000);
     } catch (err) {
-      btn.classList.remove("busy");
-      label.textContent = t(err?.message || "Fehlgeschlagen");
-      label.classList.add("bad");
+      show(KEY_SVG, t(err?.message || "Fehlgeschlagen"), "bad");
       setTimeout(idle, 4000);
     }
   });
 }
-const RING_SVG = `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="45"/></svg>`;
+const RING_SVG = `<svg class="ring" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="40"/></svg>`;
 
 function keyMarkup(canOpen) {
   if (!canOpen) return "";
   return `<div class="key-wrap">
-    <button class="key" aria-label="${t("Tür öffnen")}">${KEY_SVG}${RING_SVG}</button>
-    <span class="key-label">${t("Tür öffnen")}</span>
+    <button class="key">${KEY_SVG}${RING_SVG}<span class="key-label">${t("Tür öffnen")}</span></button>
   </div>`;
 }
 
@@ -1386,26 +1384,17 @@ class PortierController {
 /* The live picture is the whole plate: name, status and key float on top of it.
    Shared by the ring overlay and the door cards in the panel. */
 const PICTURE_CSS = `
-.plate.pic{position:relative;overflow:hidden;border:0;border-radius:18px;background:#111417}
-.pic .window{margin:0;border-radius:0;box-shadow:none}
-.pic .plate-head,.pic .controls{position:absolute;left:0;right:0;z-index:1;color:#fff;text-shadow:0 1px 3px #000c}
-.pic .plate-head{top:0;padding:10px 8px 28px 16px;background:linear-gradient(#000000b3,#0000)}
-.pic .controls{bottom:0;min-height:0;align-items:flex-end;padding:32px 16px 14px;
-  background:linear-gradient(#0000,#000000c0)}
-.pic .door-name{font-size:17px}
-.pic .status,.pic .key-label:not(.ok):not(.bad){color:#ffffffd9}
+.plate.pic{position:relative;overflow:hidden;border:0;border-radius:6px;background:#111417}
+.pic .plate-head,.pic .controls{position:absolute;left:0;right:0;z-index:1;color:#fff;text-shadow:0 1px 2px #000,0 0 8px #000a}
+.pic .plate-head{top:0;padding:10px 10px 0 14px}
+.pic .controls{bottom:0;min-height:0;padding:0 10px 12px 14px}
+.pic .door-name{font-size:15px}
+.pic .status{color:#ffffffd9}
 .pic .status b{color:#fff}
-.pic .x,.pic .gear{color:#fff;background:#0000004d;backdrop-filter:blur(6px);width:34px;height:34px}
-.pic .x:hover,.pic .gear:hover{background:#00000080}
-.pic .lamp:not(.on){background:#ffffff80}
-.pic .flash{left:50%;top:52px;bottom:auto;transform:translate(-50%,-6px);white-space:nowrap}
+.pic .gear{width:32px;height:32px}
+.pic .flash{left:50%;top:50px;bottom:auto;transform:translate(-50%,-6px);white-space:nowrap}
 .pic .flash.show{transform:translate(-50%,0)}
 .pic .timeline{z-index:2}
-.pic .key{width:64px;height:64px;box-shadow:0 0 0 3px #0000004d,0 6px 14px #0007,inset 0 -3px 6px #0004}
-.pic .key .ring{inset:-8px;width:80px;height:80px}
-.pic .key svg.glyph{width:26px;height:26px}
-.pic .key-wrap{gap:4px}
-.pic .key-label{font-size:11px}
 `;
 
 class PortierOverlay extends HTMLElement {
@@ -1424,23 +1413,19 @@ class PortierOverlay extends HTMLElement {
       ${PICTURE_CSS}
       .plate{pointer-events:auto;box-shadow:0 12px 28px #0009;animation:rise .32s cubic-bezier(.2,.8,.2,1)}
       .plate.leaving{animation:sink .22s ease-in forwards}
-      .plate.fresh{box-shadow:0 0 0 2px var(--pt-brass),0 12px 28px #0009}
+      .plate.fresh{box-shadow:0 0 0 2px var(--pt-alert),0 12px 28px #0009}
       @keyframes rise{from{opacity:0;transform:translateY(24px) scale(.96)}}
       @keyframes sink{to{opacity:0;transform:scale(.94)}}
       /* smaller plates when several doors are shown */
-      :host([data-compact]) .plate{border-radius:14px}
-      :host([data-compact]) .plate-head{padding:8px 6px 22px 12px}
-      :host([data-compact]) .door-name{font-size:15px}
-      :host([data-compact]) .controls{padding:24px 12px 10px;gap:10px}
+      :host([data-compact]) .plate-head{padding:8px 8px 0 10px}
+      :host([data-compact]) .door-name{font-size:14px}
+      :host([data-compact]) .controls{padding:0 8px 8px 10px;gap:6px}
       :host([data-compact]) .status{font-size:12px}
-      :host([data-compact]) .key{width:50px;height:50px}
-      :host([data-compact]) .key .ring{inset:-7px;width:64px;height:64px}
-      :host([data-compact]) .key svg.glyph{width:22px;height:22px}
-      :host([data-compact]) .key-label{display:none}
+      :host([data-compact]) .key{height:34px;padding:0 12px;font-size:13px}
       :host([data-compact]) .talk-label{display:none}
-      :host([data-compact]) .mic{width:44px;height:44px}
-      :host([data-compact]) .spk{width:32px;height:32px;margin-bottom:6px}
-      :host([data-compact]) .flash{top:44px;font-size:13px}
+      :host([data-compact]) .mic{width:44px;height:34px}
+      :host([data-compact]) .spk{width:34px;height:34px}
+      :host([data-compact]) .flash{top:42px;font-size:13px}
       @media (max-width:600px){:host{left:8px;right:8px;bottom:max(8px,env(safe-area-inset-bottom));width:auto}}
       @media (prefers-reduced-motion:reduce){:host{transition:none}.plate,.plate.leaving{animation:none}}
     </style><div id="stack" role="region" aria-live="polite" aria-label="${t("Türklingel")}"></div>`;
@@ -1557,7 +1542,7 @@ class PortierOverlay extends HTMLElement {
       if (v.ringTime) this.controller.dismiss(door.entry_id, v.ringTime);
       this.close(door.entry_id);
     });
-    if (door.can_open) wireKey(el.querySelector(".key"), el.querySelector(".key-label"), () => this.controller.open(door.entry_id));
+    if (door.can_open) wireKey(el.querySelector(".key"), () => this.controller.open(door.entry_id));
     v.tick = setInterval(() => this.render(v), 1000);
     this.stack.prepend(el);
     return v;
@@ -1666,7 +1651,7 @@ dialog.editor::backdrop{background:#0009;backdrop-filter:blur(2px)}
 .f small{font-size:12px;color:var(--pt-muted);line-height:1.4;max-width:62ch}
 .f small.err{color:var(--pt-alert)}
 .f input[type=text],.f input[type=number],.f input[type=time],.f select{color-scheme:dark;width:100%;font:inherit;font-size:15px;color:var(--pt-ink);
-  background:#1a1d20;border:1px solid var(--pt-edge);border-radius:10px;padding:10px 12px;min-height:44px}
+  background:#1a1d20;border:0;border-radius:var(--pt-r);padding:10px 12px;min-height:44px}
 /* Same arrow as the device pickers (▾ in a 38px zone at the right), not the browser's own. */
 .f select{appearance:none;-webkit-appearance:none;padding-right:40px;cursor:pointer;
   background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='7' height='5'%3E%3Cpath d='M0 0h7L3.5 5z' fill='%239AA0A6'/%3E%3C/svg%3E");
@@ -1676,12 +1661,12 @@ dialog.editor::backdrop{background:#0009;backdrop-filter:blur(2px)}
 .ent{display:flex;gap:6px}
 .ent .combo{flex:1;min-width:0;position:relative}
 .ent .combo input{padding-right:40px}
-.ent .drop{position:absolute;right:2px;top:2px;bottom:2px;width:38px;border:0;background:none;color:var(--pt-muted);font-size:16px;cursor:pointer;border-radius:8px}
+.ent .drop{position:absolute;right:2px;top:2px;bottom:2px;width:38px;border:0;background:none;color:var(--pt-muted);font-size:16px;cursor:pointer;border-radius:var(--pt-r)}
 .ent .drop:hover{color:var(--pt-ink)}
 .ent .dd{position:absolute;z-index:5;left:0;right:0;top:calc(100% + 4px);margin:0;padding:4px;list-style:none;text-align:left;max-height:260px;overflow:auto;
-  background:#1a1d20;border:1px solid var(--pt-edge);border-radius:10px;box-shadow:0 10px 30px #000a}
+  background:#1a1d20;border:0;border-radius:var(--pt-r);box-shadow:0 10px 30px #000a}
 .ent .dd[hidden],.ent .dd li[hidden]{display:none}
-.ent .dd li{display:grid;padding:7px 10px;border-radius:7px;cursor:pointer;gap:1px}
+.ent .dd li{display:grid;padding:7px 10px;border-radius:var(--pt-r);cursor:pointer;gap:1px}
 .ent .dd li b{font-weight:500;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ent .dd li small{font-size:12px;color:var(--pt-muted);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .ent .dd li.hi{background:#ffffff12}
@@ -1695,17 +1680,17 @@ dialog.editor::backdrop{background:#0009;backdrop-filter:blur(2px)}
 @media (max-width:520px){.two{grid-template-columns:1fr}}
 .chk{display:flex;align-items:center;gap:10px;font-size:14px;cursor:pointer}
 .chk input{accent-color:var(--pt-brass);width:18px;height:18px;margin:0;flex:none}
-.checks{display:grid;gap:8px;padding:10px 12px;background:#1a1d20;border:1px solid var(--pt-edge);border-radius:10px}
+.checks{display:grid;gap:8px;padding:10px 12px;background:#1a1d20;border:0;border-radius:var(--pt-r)}
 .inline{display:flex;gap:10px;align-items:center}
 .inline select{flex:1}
 .inline input[type=range]{flex:1;accent-color:var(--pt-brass)}
 .inline output{width:3.5em;text-align:right;font-variant-numeric:tabular-nums;color:var(--pt-muted)}
 .foot{display:flex;gap:10px;align-items:center;padding:14px 20px 18px;border-top:1px solid var(--pt-edge)}
 .foot .grow{flex:1}
-.primary{border:0;border-radius:999px;padding:10px 20px;background:var(--pt-brass);color:var(--pt-on-brass);font-weight:600;font-size:15px}
+.primary{border:0;border-radius:var(--pt-r);padding:10px 20px;background:var(--pt-brass);color:var(--pt-on-brass);font-weight:600;font-size:15px}
 .primary:hover{background:var(--pt-brass-hi)}
 .primary[disabled]{opacity:.6}
-.danger{border:1px solid #e0704f66;background:none;color:var(--pt-alert);border-radius:999px;padding:9px 14px;font-size:14px}
+.danger{border:1px solid #e5484d66;background:none;color:var(--pt-alert);border-radius:var(--pt-r);padding:9px 14px;font-size:14px}
 .danger.armed{background:var(--pt-alert);color:#fff;border-color:transparent}
 .formerr{color:var(--pt-alert);font-size:13px;padding:0 20px}
 `;
@@ -2249,13 +2234,15 @@ class PortierPanel extends HTMLElement {
       .meta{padding:14px 18px 0;display:flex;flex-wrap:wrap;gap:6px 18px;font-size:13px;color:var(--pt-muted)}
       .meta b{color:var(--pt-ink);font-weight:500}
       .actions{display:flex;gap:8px;flex-wrap:wrap}
-      details{border-top:1px solid var(--pt-edge);margin:0 18px;padding:10px 0 14px}
-      summary{cursor:pointer;font-size:14px;color:var(--pt-muted)}
+      details{margin:0 18px;padding:10px 0 12px}
+      details+details{padding-top:0}
+      summary{cursor:pointer;font-size:13px;color:var(--pt-muted)}
+      summary:hover{color:var(--pt-ink)}
       /* time · way · name as aligned columns; names line up on the right in both lists */
       ol{list-style:none;margin:10px 0 0;padding:0;display:grid;grid-template-columns:minmax(8.6em,max-content) minmax(0,13em) minmax(6.5em,max-content);justify-content:start;
         gap:4px 12px;font-size:14px;font-variant-numeric:tabular-nums}
       ol li{display:contents;color:var(--pt-ink)}
-      ol li b{font-weight:600}
+      ol li b{font-weight:500}
       ol li span{color:var(--pt-muted);min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
       ol li.empty span{grid-column:1/-1;white-space:normal}
       @media (max-width:520px){
@@ -2264,42 +2251,41 @@ class PortierPanel extends HTMLElement {
       }
       details[hidden]{display:none}
       ${PICTURE_CSS}
-      .live-btn{flex:none;border:0;border-radius:999px;padding:6px 12px;white-space:nowrap;
-        background:#0000004d;backdrop-filter:blur(6px);color:#fff;font-size:13px}
-      .live-btn:hover{background:#00000080}
-      .live-btn.on{color:var(--pt-brass-hi);box-shadow:inset 0 0 0 1px var(--pt-brass)}
+      .live-btn{flex:none;height:32px;padding:0 12px;white-space:nowrap;font-size:13px}
+      .live-btn.on{box-shadow:inset 0 0 0 1px #fff}
       .pic .status{display:grid;gap:8px}
       .pic .meta{padding:0;gap:2px 14px;font-size:12px;color:#ffffffd9}
-      .pic .meta b{color:#fff}
-      .pic .quiet{color:#fff;border-color:#ffffff59;background:#0000004d;backdrop-filter:blur(6px);
-        padding:5px 12px;font-size:13px;text-shadow:none}
-      .pic .quiet:hover{background:#00000080}
-      .pic details{border-top:0;margin:0 16px}
+      .pic .meta b{color:#fff;font-weight:500}
+      .pic details{margin:0 16px}
       .device{background:var(--card-background-color,#24282c);color:var(--primary-text-color);
-        border:1px solid var(--divider-color,#3c4248);border-radius:16px;padding:16px 18px;display:grid;gap:12px}
-      .device h2{font-size:16px;margin:0;font-weight:600}
+        border:0;border-radius:6px;padding:16px 18px;display:grid;gap:12px}
+      .device h2{font-size:16px;margin:0;font-weight:500}
       .device p{margin:0;font-size:13px;color:var(--secondary-text-color,#9aa0a6);max-width:70ch}
       .row{display:flex;align-items:center;justify-content:space-between;gap:16px;font-size:14px}
       .switch{appearance:none;width:42px;height:24px;border-radius:999px;background:var(--divider-color,#555);position:relative;cursor:pointer;flex:none;margin:0}
       .switch::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
-      .switch:checked{background:var(--pt-brass)}
-      .switch:checked::after{transform:translateX(18px)}
-      .switch:focus-visible{outline:2px solid var(--pt-brass);outline-offset:2px}
-      .device .quiet{color:var(--primary-text-color);border-color:var(--divider-color,#555)}
-      .quiet.working,.pic .quiet.working,.device .quiet.working{color:var(--pt-brass-hi);border-color:var(--pt-brass);cursor:default}
-      .quiet.failed,.pic .quiet.failed,.device .quiet.failed{color:var(--pt-alert);border-color:var(--pt-alert);cursor:default}
+      /* Switches on the page: Home Assistant's own color unless a Portier look is chosen. */
+      .switch:checked{background:var(--pt-page-accent,var(--switch-checked-track-color,var(--primary-color,#03a9f4)))}
+      .switch:checked::after{transform:translateX(18px);background:var(--pt-page-on,#fff)}
+      .switch:focus-visible{outline:2px solid var(--pt-page-accent,var(--primary-color,#03a9f4));outline-offset:2px}
+      /* Outside the picture the buttons follow the Home Assistant page, still square and frameless. */
+      .device .quiet{color:var(--primary-text-color);background:var(--secondary-background-color,#ffffff12);
+        backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+      .device .quiet:hover{background:color-mix(in srgb,var(--primary-text-color) 12%,transparent)}
+      .quiet.working,.pic .quiet.working,.device .quiet.working{color:var(--pt-brass-hi);cursor:default}
+      .device .quiet.working{color:var(--primary-text-color);opacity:.7}
+      .quiet.failed,.pic .quiet.failed,.device .quiet.failed{color:var(--pt-alert);box-shadow:inset 0 0 0 1px var(--pt-alert);cursor:default}
       .empty{text-align:center;padding:48px 16px;color:var(--secondary-text-color);display:grid;gap:16px;justify-items:center}
       .bar .spacer{flex:1}
-      .add{border:0;border-radius:999px;padding:8px 16px;background:var(--pt-brass);color:var(--pt-on-brass);font-weight:600;font-size:14px}
+      .add{border:0;border-radius:var(--pt-r);height:36px;padding:0 14px;background:var(--pt-brass);color:var(--pt-on-brass);font-weight:600;font-size:14px}
       .add:hover{background:var(--pt-brass-hi)}
       .device{max-width:720px}
       .device select{font:inherit;font-size:14px;color:var(--primary-text-color);background:var(--secondary-background-color,#1a1d20);
-        border:1px solid var(--divider-color,#555);border-radius:10px;padding:6px 10px;max-width:60%}
-      .device input[type=color]{width:56px;height:32px;border:1px solid var(--divider-color,#555);border-radius:8px;background:none;padding:2px;cursor:pointer;flex:none}
+        border:0;border-radius:var(--pt-r);padding:6px 10px;max-width:60%}
+      .device input[type=color]{width:56px;height:32px;border:0;border-radius:var(--pt-r);background:none;padding:0;cursor:pointer;flex:none}
       .device .row[hidden],.device[hidden]{display:none}
       .look-state{font-size:13px;color:var(--secondary-text-color,#9aa0a6)}
-      .gear{border:0;background:none;color:var(--pt-muted);width:36px;height:36px;border-radius:50%;display:grid;place-items:center}
-      .gear:hover{color:var(--pt-ink);background:#ffffff10}
+      .gear{padding:0;display:grid;place-items:center}
       ${EDITOR_CSS}
     </style>
     <div class="bar"><button class="menu" aria-label="Menü"><svg width="24" height="24" viewBox="0 0 24 24"><path fill="currentColor" d="M3 6h18v2H3V6m0 5h18v2H3v-2m0 5h18v2H3v-2Z"/></svg></button><h1>Türklingel</h1><span class="ver" title="Installierte Portier-Version">Portier ${VERSION}</span><span class="spacer"></span><button class="add" data-act="add" hidden>+ Tür hinzufügen</button></div>
@@ -2314,10 +2300,10 @@ class PortierPanel extends HTMLElement {
       </section>
       <section class="device look" hidden>
         <h2>Farben</h2>
-        <p>Gilt für alle Geräte. Hauptfarbe: Öffnen-Knopf, Lampe, Balken, Schalter und Knöpfe. Zweitfarbe: Bestätigungen wie „Tür geöffnet“.</p>
+        <p>Gilt für alle Geräte. Hauptfarbe: Öffnen-Knopf, Zeitbalken und Schalter. Zweitfarbe: Bestätigungen wie „Tür geöffnet“.</p>
         <label class="row">Farben
           <select data-look="mode">
-            <option value="default">Standard (Messing und Grün)</option>
+            <option value="default">Standard (Weiß und Grün)</option>
             <option value="system">Wie System (Home-Assistant-Design)</option>
             <option value="custom">Eigene Farben</option>
           </select></label>
@@ -2622,7 +2608,7 @@ class PortierPanel extends HTMLElement {
           }, 2000),
         );
     });
-    if (door.can_open) wireKey(el.querySelector(".key"), el.querySelector(".key-label"), () => ctrl.open(door.entry_id));
+    if (door.can_open) wireKey(el.querySelector(".key"), () => ctrl.open(door.entry_id));
     return el;
   }
 
@@ -2787,4 +2773,4 @@ ctrl.version ??= VERSION;
 if (!customElements.get("portier-overlay")) customElements.define("portier-overlay", PortierOverlay);
 if (!customElements.get("portier-editor")) customElements.define("portier-editor", PortierEditor);
 if (!customElements.get("portier-panel")) customElements.define("portier-panel", PortierPanel);
-console.info(`%c Portier %c ${VERSION} `, "background:#C9A44C;color:#24282C;font-weight:600", "background:#24282C;color:#F2EFE6");
+console.info(`%c Portier %c ${VERSION} `, "background:#F4F4F2;color:#161616;font-weight:600", "background:#16181A;color:#F2F2F0");

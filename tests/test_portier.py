@@ -844,7 +844,7 @@ async def test_colors_shared_by_all_devices(hass: HomeAssistant, hass_ws_client,
     await client.send_json({"id": 4, "type": "portier/look/save", "mode": "default"})
     while (msg := await client.receive_json()).get("id") != 4 or msg["type"] != "result":
         pass
-    assert msg["result"] == {"mode": "default", "accent": "#C9A44C", "accent2": "#4FA38A"}
+    assert msg["result"] == {"mode": "default", "accent": "#F4F4F2", "accent2": "#4FA38A"}
 
     # Removing the last door forgets the colors.
     await hass.config_entries.async_remove(entry.entry_id)

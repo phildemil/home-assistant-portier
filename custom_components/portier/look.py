@@ -15,13 +15,13 @@ from .const import DOMAIN, SIGNAL_UPDATE
 _KEY = f"{DOMAIN}_look"
 STORE_KEY = f"{DOMAIN}.look"
 
-MODE_DEFAULT = "default"  # Portier's brass and green
+MODE_DEFAULT = "default"  # Portier's white and green
 MODE_SYSTEM = "system"  # the colors of the Home Assistant theme
 MODE_CUSTOM = "custom"  # two colors picked by an administrator
 
 DEFAULT_LOOK: dict[str, str] = {
     "mode": MODE_DEFAULT,
-    "accent": "#C9A44C",
+    "accent": "#F4F4F2",
     "accent2": "#4FA38A",
 }
 
